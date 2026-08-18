@@ -1,142 +1,158 @@
-# Binance Futures Trading Bot (Testnet)
+# Binance Futures Trading Bot (Testnet) - Rust Edition
 
-A CLI-based Python trading bot for Binance Futures Testnet (USDT-M perpetual contracts).
+A high-performance, type-safe CLI trading bot written in **Rust** for the **Binance Futures Testnet (USDT-M Perpetual Contracts)**.
 
-## Overview
+---
 
-This bot provides a clean command-line interface for placing orders on the Binance Futures Testnet. It supports:
-- **Market Orders** - Execute immediately at current market price
-- **Limit Orders** - Execute at specified price or better
-- **Stop-Limit Orders** - Trigger limit order when stop price is reached
+## Features
+
+- **Market Orders**: Execute immediately at current market price.
+- **Limit Orders**: Execute at a specified limit price or better.
+- **Stop-Limit Orders**: Trigger a limit order when the specified stop price is crossed.
+- **Fail-Fast Input Validation**: Validates symbol format, order sides, quantities, and prices before hitting the network.
+- **HMAC-SHA256 Authentication**: High-performance cryptographic signing for Binance Futures REST endpoints.
+- **Centralized File Logging**: Automatic timestamped audit logs saved to `logs/trading_bot.log`.
+- **Zero-Unwrap Clean Error Handling**: Formatted user-friendly output and standard process exit codes (0 for success, 1 for failure).
+- **Extensive Test Coverage**: Unit tests and mock server integration tests.
+
+---
 
 ## Prerequisites
 
-- Python 3.9+
-- Binance Futures Testnet account
+- **Rust toolchain** (Rust 1.75+ and Cargo)
+- **Binance Futures Testnet account**
 - API keys from [testnet.binancefuture.com](https://testnet.binancefuture.com)
+
+---
 
 ## Setup
 
 ### 1. Clone the Repository
 
 ```bash
-git clone <repository-url>
-cd trading_bot
+git clone https://github.com/NamTheGreat/binance-trading-bot.git
+cd binance-trading-bot
 ```
 
-### 2. Create Virtual Environment (Recommended)
+### 2. Configure API Keys
 
-```bash
-python -m venv venv
-# Windows
-venv\Scripts\activate
-# macOS/Linux
-source venv/bin/activate
-```
-
-### 3. Install Dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-### 4. Configure API Keys
-
-Copy the example environment file and add your testnet API keys:
+Copy the example environment file and add your Binance Futures Testnet credentials:
 
 ```bash
 cp .env.example .env
 ```
 
-Edit `.env` and add your keys:
-```
+Edit `.env`:
+```env
 BINANCE_API_KEY=your_testnet_api_key_here
 BINANCE_API_SECRET=your_testnet_api_secret_here
 ```
 
-> ⚠️ **Important**: Never commit your `.env` file or share your API keys.
+> ⚠️ **Important**: Never commit your `.env` file or share your API secret keys.
+
+### 3. Build the Project
+
+```bash
+cargo build --release
+```
+
+---
 
 ## Usage
 
-### Market Order
+You can run the bot using `cargo run --` or directly using the compiled binary at `./target/release/trading_bot`.
 
-Execute immediately at the current market price:
+### 1. Market Order
 
-```bash
-python cli.py --symbol BTCUSDT --side BUY --type MARKET --quantity 0.01
-```
-
-### Limit Order
-
-Execute at a specified price or better:
+Execute immediately at market price:
 
 ```bash
-python cli.py --symbol ETHUSDT --side SELL --type LIMIT --quantity 0.05 --price 3500
+cargo run -- --symbol BTCUSDT --side BUY --type MARKET --quantity 0.01
 ```
 
-### Stop-Limit Order (Bonus Feature)
+Or using the release binary:
+```bash
+./target/release/trading_bot --symbol BTCUSDT --side BUY --type MARKET --quantity 0.01
+```
 
-Trigger a limit order when the stop price is reached:
+### 2. Limit Order
+
+Place a limit order with a specified price:
 
 ```bash
-python cli.py --symbol BTCUSDT --side SELL --type STOP_LIMIT --quantity 0.01 --price 43000 --stop-price 42500
+cargo run -- --symbol ETHUSDT --side SELL --type LIMIT --quantity 0.05 --price 3500
 ```
 
-### Help
+### 3. Stop-Limit Order
 
-View all available options:
+Trigger a limit order when stop price is reached:
 
 ```bash
-python cli.py --help
+cargo run -- --symbol BTCUSDT --side SELL --type STOP_LIMIT --quantity 0.01 --price 43000 --stop-price 42500
 ```
 
-## Project Structure
+### 4. CLI Help
+
+View all flags and parameters:
+
+```bash
+cargo run -- --help
+```
+
+---
+
+## Architecture & Project Structure
+
+The project adheres to a clean layered architecture with separation of concerns:
 
 ```
-trading_bot/
-├── bot/
-│   ├── __init__.py          # Package initialization
-│   ├── client.py             # Binance API wrapper (testnet)
-│   ├── orders.py             # Order business logic (pure functions)
-│   ├── validators.py         # Input validation with clear errors
-│   └── logging_config.py     # Centralized logging setup
+binance-trading-bot/
+├── Cargo.toml               # Rust manifest and dependencies
+├── src/
+│   ├── main.rs              # CLI entry point (clap argument parsing & formatted output)
+│   ├── lib.rs               # Library crate root and public API
+│   ├── client.rs            # Binance Futures Testnet REST API client & HMAC-SHA256 signer
+│   ├── orders.rs            # Order business logic and result models
+│   ├── validators.rs        # Input validation & domain types (Fail Fast)
+│   └── logging.rs           # Centralized file logging to logs/trading_bot.log
+├── tests/
+│   ├── validator_tests.rs   # Comprehensive validation test suite
+│   ├── order_tests.rs       # Order response parsing and error handling tests
+│   └── client_tests.rs      # HMAC signing & WireMock integration tests
 ├── logs/
-│   └── trading_bot.log       # Order logs (generated at runtime)
-├── cli.py                    # CLI entry point (argparse)
-├── .env                      # API keys (gitignored)
-├── .env.example              # Environment template
-├── .gitignore                # Git exclusions
-├── README.md                 # This file
-└── requirements.txt          # Python dependencies
+│   └── trading_bot.log      # Timestamped audit logs
+├── .env.example             # Environment template
+├── .gitignore               # Git exclusions
+└── README.md                # Documentation
 ```
 
-## Architecture
-
-The bot follows a clean layered architecture:
+### Layer Responsibilities
 
 | Layer | Module | Responsibility |
 |-------|--------|----------------|
-| CLI | `cli.py` | User interaction only |
-| Validation | `validators.py` | Fail fast with clear errors |
-| Business Logic | `orders.py` | Pure order logic |
-| API Client | `client.py` | Binance API wrapper |
+| **CLI** | `src/main.rs` | User interaction, parsing CLI flags, rendering human-friendly output, exit codes |
+| **Validation** | `src/validators.rs` | Fail-fast validation with explicit error types before network calls |
+| **Business Logic** | `src/orders.rs` | Orchestrates client calls, parses responses into normalized `OrderResult` |
+| **API Client** | `src/client.rs` | Raw HTTP client, HMAC-SHA256 request signing, and endpoint handling |
+| **Logging** | `src/logging.rs` | Thread-safe formatted logging to `logs/trading_bot.log` |
 
-**No mixing concerns** — each layer has a single responsibility.
+---
 
-## Logging
+## Running Tests
 
-All orders are logged to `logs/trading_bot.log` with timestamps:
+Run the full test suite (20 unit and integration tests):
 
-```
-2026-02-03 14:32:10 | INFO | Request: MARKET BUY BTCUSDT qty=0.01
-2026-02-03 14:32:11 | INFO | Response: orderId=123456 status=FILLED executedQty=0.01 avgPrice=43125.50
-2026-02-03 14:35:22 | INFO | Request: LIMIT SELL ETHUSDT qty=0.05 price=3500.00
-2026-02-03 14:35:23 | INFO | Response: orderId=987654 status=NEW
+```bash
+cargo test
 ```
 
-## Output Format
+All tests run asynchronously with mocked Binance endpoints and deterministic assertions.
 
-### Successful Order
+---
+
+## Output Examples
+
+### Successful Order Output
 
 ```
 Placing Order:
@@ -152,7 +168,7 @@ Executed Quantity: 0.01
 Average Price: 43125.50
 ```
 
-### Failed Order
+### Failed Validation / Error Output
 
 ```
 Placing Order:
@@ -165,28 +181,19 @@ Order Failed!
 Reason: Invalid symbol format: INVALID. Expected format: BTCUSDT, ETHUSDT (must end with USDT)
 ```
 
-## Assumptions
+---
 
-- **Testnet only**: This bot is configured for Binance Futures Testnet and will not work with real funds
-- **USDT-M Futures**: Only USDT-margined perpetual contracts are supported
-- **Order types**: MARKET, LIMIT, and STOP_LIMIT orders only
-- **Time in Force**: LIMIT and STOP_LIMIT orders use GTC (Good Till Cancelled)
+## Logging Format
 
-## Error Handling
+All requests, responses, and errors are appended to `logs/trading_bot.log`:
 
-The bot validates all inputs before sending to the API:
-- Symbol must be valid format (e.g., BTCUSDT)
-- Side must be BUY or SELL
-- Quantity must be positive
-- Price required for LIMIT orders
-- Stop price required for STOP_LIMIT orders
+```
+2026-08-18 13:32:45 | INFO | Binance Futures Testnet client initialized
+2026-08-18 13:32:45 | INFO | Request: MARKET BUY BTCUSDT qty=0.01
+2026-08-18 13:32:46 | INFO | Response: orderId=123456789 status=FILLED executedQty=0.01 avgPrice=43125.50
+```
 
-Clear error messages are displayed for all validation failures.
-
-## Dependencies
-
-- `python-binance==1.0.19` - Official Binance API client
-- `python-dotenv==1.0.0` - Environment variable management
+---
 
 ## License
 
